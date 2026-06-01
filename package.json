@@ -1,0 +1,60 @@
+{
+  "name": "codereview-ai",
+  "version": "0.1.0",
+  "description": "AI-powered code review CLI tool - automated PR analysis and code quality checks",
+  "main": "dist/index.js",
+  "bin": {
+    "codereview": "dist/cli.js",
+    "cri": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/cli.ts",
+    "test": "jest",
+    "lint": "eslint src/**/*.ts",
+    "format": "prettier --write src/**/*.ts",
+    "prepare": "npm run build",
+    "prepublishOnly": "npm test && npm run lint"
+  },
+  "keywords": [
+    "code-review",
+    "ai",
+    "openai",
+    "cli",
+    "git",
+    "automation",
+    "developer-tools"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/codereview-ai.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yourusername/codereview-ai/issues"
+  },
+  "homepage": "https://github.com/yourusername/codereview-ai#readme",
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "dependencies": {
+    "commander": "^11.1.0",
+    "openai": "^4.28.0",
+    "chalk": "^4.1.2",
+    "ora": "^5.4.1",
+    "simple-git": "^3.22.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@typescript-eslint/eslint-plugin": "^6.13.0",
+    "@typescript-eslint/parser": "^6.13.0",
+    "eslint": "^8.54.0",
+    "jest": "^29.7.0",
+    "@types/jest": "^29.5.0",
+    "ts-jest": "^29.1.0",
+    "ts-node": "^10.9.0",
+    "typescript": "^5.3.0",
+    "prettier": "^3.1.0"
+  }
+}

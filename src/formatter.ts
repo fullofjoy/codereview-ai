@@ -1,0 +1,187 @@
+import chalk from 'chalk';
+import { ReviewResult, CodeIssue } from './types';
+
+export class OutputFormatter {
+  static format(result: ReviewResult, format: 'text' | 'json' | 'markdown'): string {
+    switch (format) {
+      case 'json':
+        return JSON.stringify(result, null, 2);
+      case 'markdown':
+        return this.formatMarkdown(result);
+      case 'text':
+      default:
+        return this.formatText(result);
+    }
+  }
+
+  private static formatText(result: ReviewResult): string {
+    const lines: string[] = [];
+    
+    // Header with score
+    const scoreColor = result.score >= 80 ? chalk.green : result.score >= 60 ? chalk.yellow : chalk.red;
+    lines.push(chalk.bold('═'.repeat(60)));
+    lines.push(chalk.bold('  AI Code Review Report'));
+    lines.push(chalk.bold('═'.repeat(60)));
+    lines.push('');
+    lines.push(`  Overall Score: ${scoreColor(result.score + '/100')}`);
+    lines.push('');
+
+    // Summary
+    lines.push(chalk.bold.blue('📋 Summary'));
+    lines.push('  ' + result.summary);
+    lines.push('');
+
+    // Issues
+    if (result.issues.length > 0) {
+      lines.push(chalk.bold.blue('🔍 Issues Found'));
+      lines.push('');
+      
+      const critical = result.issues.filter(i => i.severity === 'critical');
+      const warnings = result.issues.filter(i => i.severity === 'warning');
+      const info = result.issues.filter(i => i.severity === 'info');
+
+      if (critical.length > 0) {
+        lines.push(chalk.red.bold('  Critical:'));
+        critical.forEach(issue => lines.push(this.formatIssue(issue, '  ')));
+        lines.push('');
+      }
+
+      if (warnings.length > 0) {
+        lines.push(chalk.yellow.bold('  Warnings:'));
+        warnings.forEach(issue => lines.push(this.formatIssue(issue, '  ')));
+        lines.push('');
+      }
+
+      if (info.length > 0) {
+        lines.push(chalk.gray.bold('  Info:'));
+        info.forEach(issue => lines.push(this.formatIssue(issue, '  ')));
+        lines.push('');
+      }
+    } else {
+      lines.push(chalk.green('✅ No issues found!'));
+      lines.push('');
+    }
+
+    // Suggestions
+    if (result.suggestions.length > 0) {
+      lines.push(chalk.bold.blue('💡 Suggestions'));
+      result.suggestions.forEach((suggestion, idx) => {
+        lines.push(`  ${idx + 1}. ${suggestion}`);
+      });
+      lines.push('');
+    }
+
+    lines.push(chalk.bold('═'.repeat(60)));
+    
+    return lines.join('\n');
+  }
+
+  private static formatIssue(issue: CodeIssue, indent: string): string {
+    const severityColors: Record<string, (text: string) => string> = {
+      critical: chalk.red,
+      warning: chalk.yellow,
+      info: chalk.gray,
+    };
+    
+    const color = severityColors[issue.severity] || chalk.white;
+    const icon = issue.severity === 'critical' ? '🔴' : issue.severity === 'warning' ? '🟡' : '🔵';
+    
+    let line = `${indent}${icon} [${color(issue.category)}] ${issue.message}`;
+    
+    if (issue.file) {
+      line += chalk.gray(` (${issue.file}${issue.line ? `:${issue.line}` : ''})`);
+    }
+    
+    return line;
+  }
+
+  private static formatMarkdown(result: ReviewResult): string {
+    const lines: string[] = [];
+    
+    lines.push('# AI Code Review Report');
+    lines.push('');
+    lines.push(`**Overall Score:** ${result.score}/100`);
+    lines.push('');
+
+    // Score badge
+    const badgeColor = result.score >= 80 ? 'brightgreen' : result.score >= 60 ? 'yellow' : 'red';
+    lines.push(`![Score](https://img.shields.io/badge/score-${result.score}-${badgeColor})`);
+    lines.push('');
+
+    // Summary
+    lines.push('## Summary');
+    lines.push('');
+    lines.push(result.summary);
+    lines.push('');
+
+    // Issues
+    if (result.issues.length > 0) {
+      lines.push('## Issues');
+      lines.push('');
+      
+      const grouped = this.groupIssuesBySeverity(result.issues);
+      
+      if (grouped.critical.length > 0) {
+        lines.push('### 🔴 Critical');
+        lines.push('');
+        grouped.critical.forEach(issue => {
+          lines.push(this.formatMarkdownIssue(issue));
+        });
+        lines.push('');
+      }
+
+      if (grouped.warning.length > 0) {
+        lines.push('### 🟡 Warnings');
+        lines.push('');
+        grouped.warning.forEach(issue => {
+          lines.push(this.formatMarkdownIssue(issue));
+        });
+        lines.push('');
+      }
+
+      if (grouped.info.length > 0) {
+        lines.push('### 🔵 Info');
+        lines.push('');
+        grouped.info.forEach(issue => {
+          lines.push(this.formatMarkdownIssue(issue));
+        });
+        lines.push('');
+      }
+    } else {
+      lines.push('## ✅ No Issues Found');
+      lines.push('');
+    }
+
+    // Suggestions
+    if (result.suggestions.length > 0) {
+      lines.push('## 💡 Suggestions');
+      lines.push('');
+      result.suggestions.forEach(suggestion => {
+        lines.push(`- ${suggestion}`);
+      });
+      lines.push('');
+    }
+
+    lines.push('---');
+    lines.push('*Generated by CodeReview AI*');
+    
+    return lines.join('\n');
+  }
+
+  private static formatMarkdownIssue(issue: CodeIssue): string {
+    const lines: string[] = [];
+    lines.push(`**[${issue.category}]** ${issue.message}`);
+    if (issue.file) {
+      lines.push(`- **File:** \`${issue.file}\`${issue.line ? ` (line ${issue.line})` : ''}`);
+    }
+    return lines.join('\n');
+  }
+
+  private static groupIssuesBySeverity(issues: CodeIssue[]) {
+    return {
+      critical: issues.filter(i => i.severity === 'critical'),
+      warning: issues.filter(i => i.severity === 'warning'),
+      info: issues.filter(i => i.severity === 'info'),
+    };
+  }
+}
